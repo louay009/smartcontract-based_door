@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>IoT Blockchain Access</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <h1>IoT Multi-Door Access System</h1>
+    
+    <form id="accessForm">
+        <label>Badge ID:</label><br>
+        <input type="text" id="badge" required><br><br>
+        
+        <label>Select Door:</label><br>
+        <select id="door">
+            <option value="door1">Door 1 (Blockchain)</option>
+            <option value="door2">Door 2 (Encrypted)</option>
+        </select><br><br>
+        
+        <label>Sensor Status:</label><br>
+        <select id="sensor">
+            <option value="ok">OK</option>
+            <option value="fail">FAILURE</option>
+        </select><br><br>
+        
+        <button type="submit">Request Access</button>
+    </form>
+    
+    <div id="resultContainer">
+        <h2>Access Result:</h2>
+        <div id="result" class="result-box"></div>
+        <div id="debugInfo" class="debug-box"></div>
+    </div>
+
+    <script>
+        document.getElementById("accessForm").onsubmit = async function(e) {
+            e.preventDefault();
+            
+            const badge = document.getElementById("badge").value;
+            const door = document.getElementById("door").value;
+            const sensor = document.getElementById("sensor").value;
+            
+            // Show loading state
+            document.getElementById("result").innerText = "Processing...";
+            document.getElementById("debugInfo").innerHTML = `<p>Sending request for ${door}</p>`;
+            
+            try {
+                const res = await fetch("/check", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ badge, door, sensor })
+                });
+                
+                const data = await res.json();
+                
+                // Display result with styling
+                const resultElement = document.getElementById("result");
+                resultElement.innerText = data.access || data.error;
+                resultElement.className = data.access === "granted" ? "access-granted" : "access-denied";
+                
+                // Debug information
+                document.getElementById("debugInfo").innerHTML = `
+                    <p><strong>Request Details:</strong></p>
+                    <p>Door: ${door}</p>
+                    <p>Badge ID: ${badge}</p>
+                    <p>Sensor Status: ${sensor}</p>
+                    <p>Time: ${new Date().toLocaleTimeString()}</p>
+                `;
+            } catch (error) {
+                document.getElementById("result").innerText = "Error: " + error.message;
+                document.getElementById("result").className = "access-error";
+            }
+        };
+    </script>
+</body>
+</html>
